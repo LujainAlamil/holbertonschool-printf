@@ -30,6 +30,10 @@ int _printf(const char *format, ...)
 		else
 		{
 			i++;
+
+			if (format[i] == '\0')
+				break;
+
 			if (format[i] == 'c')
 			{
 				c = va_arg(args, int);
@@ -53,8 +57,6 @@ int _printf(const char *format, ...)
 				write(1, "%", 1);
 				count++;
 			}
-			else if (format[i] == '\0')
-				return (va_end(args), count);
 			else
 			{
 				write(1, "%", 1);
@@ -63,6 +65,7 @@ int _printf(const char *format, ...)
 			}
 		}
 	}
+
 	va_end(args);
 	return (count);
 }
