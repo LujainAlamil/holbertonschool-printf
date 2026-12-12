@@ -29,10 +29,16 @@ int _printf(const char *format, ...)
 		}
 		else
 		{
-			i++;
+i++;
 
-			if (format[i] == '\0')
-				break;
+if (format[i] == '\0')
+{
+    va_end(args);
+    return (count);
+}
+
+
+
 
 			if (format[i] == 'c')
 			{
