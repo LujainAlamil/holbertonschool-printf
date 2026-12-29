@@ -44,7 +44,7 @@ I evaluated the AI feedback against the actual source code and the rules of the 
 5.1 Correct Feedback: Initialization and Cleanup
 The AI correctly identified the use of va_start and va_end.
 In _printf.c, the argument list is initialized using:
-Va_start(args, format);
+va_start(args, format);
 After processing the format string, the implementation calls:
 va_end(args);
 These operations are necessary when working with variadic arguments.
@@ -55,26 +55,42 @@ c = va_arg(args, int);
 Using int for %c is correct because of the default argument promotions in C.
 Similarly, retrieving %s as char * and %d and %i as int matches the expected argument types for these supported specifiers.
 This feedback was technically accurate and helped clarify why the type used with va_arg matters.
-5.3 Important Finding: Passing va_list Between Functions
-The most important finding concerned the way the argument list is passed between _printf and handle_format.
-In printf.c:
-count += handle_format(format[i], args);
-The helper function is declared as:
-int handle_format(char format, va_list args)
-Inside handle_format, va_arg is used to retrieve the next argument.
-After a va_list is passed to another function and that function uses va_arg on it, the c standard specifies that the value of the original argument list in the calling function bacome indeterminate. It must be pacallinssed to va_end before it is referenced again.
-In this implementation, _printf continues its loop and passes args to handle_format again when it encounters another format specifier.
-Therefore, repeatedly using the original argument list in this way is not a portable or standards-compliant approach.
-I consider this a valid and important finding because it is supported by the C standard, not merely a stylistic preference.
-The exact behavior can depend on the implementation of va_list, but this does not remove the underlying standards issue.
-5.4 Other Potential Issues
-The AI also identified some additional edge cases:
-A NULL string pointer is handled by printing (null), which is explicitly implemented in print_string.
-An unsupported format specifier is handled by printing % followed by the unknown character.
-A format string ending with % is silently ignored at the end of the loop.
-The return values of write are not checked, so output errors are not reported.
+### 5.3 Important Finding: Passing va_list Between Functions
 
-These observations are supported by the source code. However, they are separate from the main focus of this review, which is variadic argument handling.
+The most important finding concerned the way the argument list is passed between `_printf` and `handle_format`.
+
+In `_printf.c`, the argument list is passed to the helper function:
+
+```c
+count += handle_format(format[i], args);
+```
+
+The helper function is declared as:
+
+```c
+int handle_format(char format, va_list args);
+```
+
+Inside `handle_format`, `va_arg` is used to retrieve the next argument.
+
+According to the C standard, when a `va_list` is passed to another function and that function uses `va_arg` on it, the value of the original `va_list` in the calling function becomes indeterminate. It must not be referenced again before being passed to `va_end`.
+
+In this implementation, `_printf` continues processing the format string and passes `args` to `handle_format` again when it encounters another format specifier.
+
+Therefore, repeatedly using the original argument list in this way raises a portability and standards-compliance concern.
+
+I consider this a valid and important finding because it is supported by the C standard, not merely a stylistic preference. The exact behavior can depend on the implementation of `va_list`, but this does not remove the underlying standards issue.
+### 5.4 Other Potential Issues
+
+The AI also identified some additional implementation details and edge cases:
+
+- **NULL string pointer:** The implementation handles a NULL string pointer by printing `(null)` in `print_string`.
+- **Unsupported format specifier:** An unsupported format specifier is handled by printing `%` followed by the unknown character.
+- **Trailing percent sign:** The initial implementation silently ignored a format string ending with `%`. This was later addressed by adding explicit handling for a trailing percent sign.
+- **Write error handling:** The initial implementation did not check the return values of `write()`. This was improved by checking write operations and returning `-1` when an output error occurs.
+
+These observations helped identify areas for improvement. However, they are separate from the main focus of this review, which is variadic argument handling.
+
 I also recognize that identifying a potential issue does not automatically prove that it occurs in every execution environment. Testing and further investigation are necessary before making claims about actual runtime behavior.
 6. Reflection on AI as a Code Reviewer
 This review showed me that AI can be useful for identifying technical concerns and explaining unfamiliar C language concepts.
