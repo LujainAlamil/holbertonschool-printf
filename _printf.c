@@ -1,5 +1,4 @@
-
-
+	
 /**
  * _printf - produces output according to a format
  * @format: format string
@@ -16,6 +15,7 @@ int _printf(const char *format, ...)
 
 	va_start(args, format);
 	count = 0;
+	result = 0;
 
 	for (i = 0; format[i] != '\0'; i++)
 	{
@@ -23,8 +23,8 @@ int _printf(const char *format, ...)
 		{
 			if (write(1, &format[i], 1) != 1)
 			{
-				va_end(args);
-				return (-1);
+				result = -1;
+				break;
 			}
 			count++;
 			continue;
@@ -32,24 +32,21 @@ int _printf(const char *format, ...)
 		if (format[i + 1] == '\0')
 		{
 			if (write(1, "%", 1) != 1)
-			{
-				va_end(args);
-				return (-1);
-			}
-			count++;
+				result = -1;
+			else
+				count++;
 			break;
 		}
 		result = handle_format(format[++i], args);
 		if (result == -1)
-		{
-			va_end(args);
-			return (-1);
-		}
+			break;
 		count += result;
 	}
 
 	va_end(args);
+	if (result == -1)
+		return (-1);
+
 	return (count);
 }
-
 
