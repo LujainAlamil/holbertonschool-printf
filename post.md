@@ -1,0 +1,90 @@
+Reviewing a Custom printf Implementation: A Critical Evaluation of AI-Assisted Code Review
+
+1. Introduction
+The printf project is a low-level C programming exercise that involves recreating some of the functionality of the standard C library printf function.
+It requires an understanding of format strings, variadic functions, pointers, and output handling.
+This article examines my custom printf implementation and evaluates how effectively AI can review low-level C code. The goal is not simply to accept AI-generated feedback, but to examine its technical accuracy and determine which findings are supported by the actual implementation.
+2. Focus Area: Variadic Argument Handling (va_list)
+My selected focus area is Variadic Argument Handling (va_list).
+This is an essential part of printf because the function accepts a variable number of arguments and retrieves them according to the format specifiers.
+The main macros involved are:
+va_list : Declares a variable used to access the argument list.
+va_start : Initializes access to the variable arguments.
+va_arg : Retrieves the next argument with a specified type.
+va_end : Ends the use of the argument list.
+
+Correct argument ordering, type matching, and argument-list handling are important because incorrect usage can lead to undefined behavior.
+3. AI Prompt
+I used the following prompt to request a technical review of my implementation:
+I am working on a custom implementation of the C printf function.
+Review the complete codebase I provide, focusing specifically on Variadic Argument Handling (va_list).
+Please:
+Explain how variadic arguments are initialized, accessed, and cleaned up in this implementation.
+Evaluate whether va_list, va_start, va_arg, and va_end are used correctly.
+Identify potential portability issues, undefined behavior, or edge cases related to variadic argument handling.
+Explain how the argument list is passed between functions and whether this design is reliable.
+Support each finding with references to the relevant code.
+
+Do not rewrite, optimize, or fix the code. I need a technical review so I can critically evaluate your feedback myself.
+If you are uncertain about any issue, explicitly state that uncertainty.
+4. Summary of AI Feedback
+The AI review identified several points related to variadic argument handling.
+First, it confirmed that va_list is declared in _printf, and va_start(args_format) is used to initialize access to the variable arguments.
+It also identified that va_arg is used in handle_format to retrieve arguments according to their format specifiers:
+%c retrieves an int.
+%s retrieves a char *.
+%d and %i retrieve an int.
+
+The review confirmed that retrieving %c as an int is correct because character arguments undergo integer promotion when passed to a variadic function.
+However, it raised an important concern about passing va_list to another function.
+In this implementation, _printf passes args to handle_format, which then accesses the argument list using va_arg. The AI identified that this design raises a portability and correctness concern because the C standard specifies restrictions on using a va_list after it has been passed to another function that consumes it.
+The review also discussed other implementation details, including NULL string handling, unsupported format specifiers, and incomplete format strings.
+5. Critical Evaluation
+I evaluated the AI feedback against the actual source code and the rules of the C language rather than accepting every statement automatically.
+5.1 Correct Feedback: Initialization and Cleanup
+The AI correctly identified the use of va_start and va_end.
+In _printf.c, the argument list is initialized using:
+Va_start(args, format);
+After processing the format string, the implementation calls:
+va_end(args);
+These operations are necessary when working with variadic arguments.
+5.2 Correct Feedback: Argument Type Matching
+The AI correctly explained the argument types used by the implementation.
+For example:
+c = va_arg(args, int);
+Using int for %c is correct because of the default argument promotions in C.
+Similarly, retrieving %s as char * and %d and %i as int matches the expected argument types for these supported specifiers.
+This feedback was technically accurate and helped clarify why the type used with va_arg matters.
+5.3 Important Finding: Passing va_list Between Functions
+The most important finding concerned the way the argument list is passed between _printf and handle_format.
+In printf.c:
+count += handle_format(format[i], args);
+The helper function is declared as:
+int handle_format(char format, va_list args)
+Inside handle_format, va_arg is used to retrieve the next argument.
+After a va_list is passed to another function and that function uses va_arg on it, the c standard specifies that the value of the original argument list in the calling function bacome indeterminate. It must be pacallinssed to va_end before it is referenced again.
+In this implementation, _printf continues its loop and passes args to handle_format again when it encounters another format specifier.
+Therefore, repeatedly using the original argument list in this way is not a portable or standards-compliant approach.
+I consider this a valid and important finding because it is supported by the C standard, not merely a stylistic preference.
+The exact behavior can depend on the implementation of va_list, but this does not remove the underlying standards issue.
+5.4 Other Potential Issues
+The AI also identified some additional edge cases:
+A NULL string pointer is handled by printing (null), which is explicitly implemented in print_string.
+An unsupported format specifier is handled by printing % followed by the unknown character.
+A format string ending with % is silently ignored at the end of the loop.
+The return values of write are not checked, so output errors are not reported.
+
+These observations are supported by the source code. However, they are separate from the main focus of this review, which is variadic argument handling.
+I also recognize that identifying a potential issue does not automatically prove that it occurs in every execution environment. Testing and further investigation are necessary before making claims about actual runtime behavior.
+6. Reflection on AI as a Code Reviewer
+This review showed me that AI can be useful for identifying technical concerns and explaining unfamiliar C language concepts.
+One particularly useful part was the explanation of how va_list is passed between functions and why its behavior requires careful attention.
+However, AI feedback should not be accepted without verification. A review may contain general observations that do not necessarily represent actual defects, or it may fail to explain the technical rules behind a finding.
+I also learned that understanding the C standard is important when evaluating low-level code. For example, knowing that va_arg retrieves arguments is not enough; it is also necessary to understand the restrictions on passing and reusing a va_list.
+Overall, I consider AI a useful starting point for code review, but the developer remains responsible for verifying its findings through technical knowledge, source-code inspection, and testing.
+7. Conclusion
+AI-assisted code review can be valuable when working with low-level C programming, especially when examining complex topics such as variadic arguments and undefined behavior.
+In this review, AI helped identify a significant concern in the way the implementation passes and reuses va_list across functions. More importantly, evaluating this finding against the C standard demonstrated why critical analysis is necessary.
+The main lesson I learned is that AI should support the developer's understanding and judgment rather than replace them. Reliable code reviews require technical evidence, independent verification, and a clear understanding of the programming language.
+Individual Contribution
+I completed the printf implementation individually after my teammate withdrew from the bootcamp. Therefore, the implementation and this technical review represent my individual work.
