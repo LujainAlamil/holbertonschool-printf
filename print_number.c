@@ -41,6 +41,9 @@ int print_number(int n)
 	{
 		write(1, "-", 1);
 		count++;
+		/*
+		* Avoid overflow when n is INT_MIN by negating n + 1 first.
+		*/
 		num = (unsigned int)(-(n + 1)) + 1;
 	}
 	else
