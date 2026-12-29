@@ -5,7 +5,7 @@
  * print_unsigned_number - prints an unsigned integer
  * @n: number to print
  *
- * Return: number of characters printed
+ * Return: number of characters printed, or -1 on error
  */
 int print_unsigned_number(unsigned int n)
 {
@@ -15,10 +15,15 @@ int print_unsigned_number(unsigned int n)
 	count = 0;
 
 	if (n >= 10)
-		count += print_unsigned_number(n / 10);
+	{
+		count = print_unsigned_number(n / 10);
+		if (count == -1)
+			return (-1);
+	}
 
 	digit = (n % 10) + '0';
-	write(1, &digit, 1);
+	if (write(1, &digit, 1) != 1)
+		return (-1);
 	count++;
 
 	return (count);
@@ -28,7 +33,7 @@ int print_unsigned_number(unsigned int n)
  * print_number - prints an integer
  * @n: number to print
  *
- * Return: number of characters printed
+ * Return: number of characters printed, or -1 on error
  */
 int print_number(int n)
 {
@@ -39,11 +44,13 @@ int print_number(int n)
 
 	if (n < 0)
 	{
-		write(1, "-", 1);
+		if (write(1, "-", 1) != 1)
+			return (-1);
 		count++;
+
 		/*
-		* Avoid overflow when n is INT_MIN by negating n + 1 first.
-		*/
+		 * Avoid overflow when n is INT_MIN by negating n + 1 first.
+		 */
 		num = (unsigned int)(-(n + 1)) + 1;
 	}
 	else
@@ -52,6 +59,8 @@ int print_number(int n)
 	}
 
 	count += print_unsigned_number(num);
+	if (count < 0)
+		return (-1);
 
 	return (count);
 }
