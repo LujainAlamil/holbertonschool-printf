@@ -82,7 +82,34 @@ One particularly useful part was the explanation of how va_list is passed betwee
 However, AI feedback should not be accepted without verification. A review may contain general observations that do not necessarily represent actual defects, or it may fail to explain the technical rules behind a finding.
 I also learned that understanding the C standard is important when evaluating low-level code. For example, knowing that va_arg retrieves arguments is not enough; it is also necessary to understand the restrictions on passing and reusing a va_list.
 Overall, I consider AI a useful starting point for code review, but the developer remains responsible for verifying its findings through technical knowledge, source-code inspection, and testing.
-7. Conclusion
+7. Core Learning Objectives
+7.1. Program Flow
+The _printf function is the main entry point of the program. It receives a format string and a variable number of arguments.
+The program processes the format string character by character:
+If the current character is not %, it prints the character directly.
+If it encounters %, it calls handle_percent to process the format specifier.
+handle_percent passes the specifier to handle_format.
+handle_format determines the required operation and calls the appropriate printing function, such as print_string or print_number.
+
+For example, when processing _printf("Name: %s, Age: %d\n", "Sara", 24), the program prints the regular text and delegates %s and %d to their corresponding handlers.
+7.2. Format Parsing
+Format parsing is the process of examining the format string and identifying format specifiers.
+In this implementation, _printf uses a loop to read the format string until it reaches the null terminator (\0). When it encounters %, the next character determines how the corresponding argument should be handled.
+The implementation supports %c, %s, %d, %i, and %%.
+7.3. Dispatcher
+A dispatcher determines which operation should be performed based on the format specifier.
+In this project, handle_format acts as a dispatcher using conditional statements (if). It checks the specifier and selects the appropriate function.
+For example:
+%s calls print_string.
+%d and %i call print_number.
+%c prints a character directly.
+%% prints a literal percent sign.
+
+This approach keeps format handling organized and separates the responsibilities of the different functions.
+7.4. Function Pointers
+Function pointers can be used as an alternative approach to dispatching operations. Instead of using multiple conditional statements, a function pointer table can map each format specifier to its corresponding handler.
+However, this implementation uses conditional dispatching in handle_format rather than function pointers. This was the approach chosen for the current implementation, while function pointers remain an alternative design that could be considered in a future improvement.
+8. Conclusion
 AI-assisted code review can be valuable when working with low-level C programming, especially when examining complex topics such as variadic arguments and undefined behavior.
 In this review, AI helped identify a significant concern in the way the implementation passes and reuses va_list across functions. More importantly, evaluating this finding against the C standard demonstrated why critical analysis is necessary.
 The main lesson I learned is that AI should support the developer's understanding and judgment rather than replace them. Reliable code reviews require technical evidence, independent verification, and a clear understanding of the programming language.
