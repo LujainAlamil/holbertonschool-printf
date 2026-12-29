@@ -64,7 +64,28 @@ int handle_format(char format, va_list args)
 
 	return (2);
 }
-	
+
+/**
+ * handle_percent - handles a percent sign in the format string
+ * @format: format string
+ * @i: current position
+ * @args: arguments list
+ *
+ * Return: number of characters printed, or -1 on error
+ */
+static int handle_percent(const char *format, int *i, va_list args)
+{
+	if (format[*i + 1] == '\0')
+	{
+		if (write(1, "%", 1) != 1)
+			return (-1);
+		return (1);
+	}
+
+	(*i)++;
+	return (handle_format(format[*i], args));
+}
+
 /**
  * _printf - produces output according to a format
  * @format: format string
@@ -95,15 +116,7 @@ int _printf(const char *format, ...)
 			count++;
 			continue;
 		}
-		if (format[i + 1] == '\0')
-		{
-			if (write(1, "%", 1) != 1)
-				result = -1;
-			else
-				count++;
-			break;
-		}
-		result = handle_format(format[++i], args);
+		result = handle_percent(format, &i, args);
 		if (result == -1)
 			break;
 		count += result;
@@ -115,4 +128,3 @@ int _printf(const char *format, ...)
 
 	return (count);
 }
-
